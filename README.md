@@ -14,6 +14,8 @@ npm start        # then open http://localhost:3002/health
 
 To run all of Horizon together, see [horizon-infra](https://github.com/abderrahmen-org/horizon-infra).
 
+After every merge, CI publishes the Docker image `ghcr.io/abderrahmen-org/horizon-post-service`, with the tags `latest` and the commit it was built from.
+
 ## What it has to do
 
 The requests, the answers and the settings are agreed in [API.md](https://github.com/abderrahmen-org/horizon-infra/blob/main/docs/API.md).
