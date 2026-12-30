@@ -9,10 +9,9 @@ This is the starting point: the service runs and answers `/health`. We build the
 ```bash
 npm install
 npm test
-npm start        # then open http://localhost:3002/health
 ```
 
-To run all of Horizon together, see [horizon-infra](https://github.com/abderrahmen-org/horizon-infra).
+The tests don't need a database. The service itself needs MongoDB, Redis and `JWT_SECRET`, so run it with the rest of Horizon, as [horizon-infra](https://github.com/abderrahmen-org/horizon-infra) explains.
 
 After every merge, CI publishes the Docker image `ghcr.io/abderrahmen-org/horizon-post-service`, with the tags `latest` and the commit it was built from.
 
