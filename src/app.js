@@ -1,5 +1,6 @@
 import express from 'express';
 import { requireToken } from './tokens.js';
+import { createPost, textProblem, toPost } from './posts.js';
 
 // Builds the HTTP app. server.js starts it with the real connections, and the tests pass in stand-ins.
 export function createApp({ db, redis, jwtSecret }) {
@@ -10,6 +11,14 @@ export function createApp({ db, redis, jwtSecret }) {
 
   // Every route about posts needs a token.
   app.use('/api/posts', requireToken(jwtSecret, redis));
+  
+  app.post('/api/posts', async (req, res) => {
+    const text = req.body?.text;
+    const error = textProblem(text, 1000);
+    if (error) return res.status(400).json({ error });
+
+    res.status(201).json(toPost(await createPost(db, req.token, text)));
+  });
 
   // New routes go above this line. Express sends every error here.
   // The details go to our logs, never to the person.
