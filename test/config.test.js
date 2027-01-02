@@ -15,16 +15,24 @@ test('the other settings have defaults', () => {
     port: 3002,
     mongoUrl: 'mongodb://localhost:27017',
     redisUrl: 'redis://localhost:6379',
+    userServiceUrl: 'http://localhost:3001',
     jwtSecret: 'test',
   });
 });
 
 test('settings from the environment replace the defaults', () => {
-  const env = { PORT: '4000', MONGO_URL: 'mongodb://mongo:27017', REDIS_URL: 'redis://redis:6379', JWT_SECRET: 'test' };
+  const env = {
+    PORT: '4000',
+    MONGO_URL: 'mongodb://mongo:27017',
+    REDIS_URL: 'redis://redis:6379',
+    USER_SERVICE_URL: 'http://user-service:3001',
+    JWT_SECRET: 'test',
+  };
   assert.deepEqual(readConfig(env), {
     port: '4000',
     mongoUrl: 'mongodb://mongo:27017',
     redisUrl: 'redis://redis:6379',
+    userServiceUrl: 'http://user-service:3001',
     jwtSecret: 'test',
   });
 });

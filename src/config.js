@@ -6,6 +6,7 @@ export function readConfig(env) {
     port: env.PORT || 3002,
     mongoUrl: env.MONGO_URL || 'mongodb://localhost:27017',
     redisUrl: env.REDIS_URL || 'redis://localhost:6379',
+    userServiceUrl: env.USER_SERVICE_URL || 'http://localhost:3001',
     jwtSecret: env.JWT_SECRET,
   };
 }
