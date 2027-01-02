@@ -58,3 +58,17 @@ export async function toggleLike(db, id, me) {
   const unliked = await posts.findOneAndUpdate({ ...byId(id), likes: me }, { $pull: { likes: me } }, after);
   return unliked ?? posts.findOneAndUpdate(byId(id), { $addToSet: { likes: me } }, after);
 }
+
+// adds a comment to a post, Answers with the post as it is now, or null when it doesn't exist.
+export async function addComment(db, id, token, text) {
+  const comment = {
+    id: String(new ObjectId()),
+    authorId: token.sub,
+    authorName: token.name,
+    text,
+    createdAt: new Date(),
+  };
+  const posts = db.collection('posts');
+  const after = { returnDocument: 'after'}
+  return posts.findOneAndUpdate(byId(id), { $push: { comments: comment} }, after)
+}

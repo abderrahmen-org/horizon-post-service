@@ -17,11 +17,12 @@ export function fakeDb() {
       return { insertedId };
     },
     // Understands only adding to a list and taking out of it.
-    async findOneAndUpdate(filter, { $addToSet = {}, $pull = {} }) {
+    async findOneAndUpdate(filter, { $addToSet = {}, $pull = {}, $push = {} }) {
       const post = posts.find((one) => matches(one, filter));
       if (!post) return null;
       for (const [key, value] of Object.entries($addToSet)) if (!post[key].includes(value)) post[key] = [...post[key], value];
       for (const [key, value] of Object.entries($pull)) post[key] = post[key].filter((other) => other !== value);
+      for (const [key, value] of Object.entries($push)) post[key] = [...post[key], value];
       return { ...post };
     },
     // Understands only the search by author: { authorId: { $in } }.
