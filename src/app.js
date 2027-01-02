@@ -1,9 +1,10 @@
 import express from 'express';
 import { requireToken } from './tokens.js';
-import { createPost, textProblem, toPost } from './posts.js';
+import { createPost, textProblem, toPost, newestPosts } from './posts.js';
+import { getConnections } from './user-service.js';
 
 // Builds the HTTP app. server.js starts it with the real connections, and the tests pass in stand-ins.
-export function createApp({ db, redis, jwtSecret }) {
+export function createApp({ db, redis, jwtSecret, userServiceUrl }) {
   const app = express();
   app.use(express.json());
 
@@ -18,6 +19,16 @@ export function createApp({ db, redis, jwtSecret }) {
     if (error) return res.status(400).json({ error });
 
     res.status(201).json(toPost(await createPost(db, req.token, text)));
+  });
+
+  app.get('/api/posts/feed', async (req, res) => {
+    const me = req.token.sub;
+    const connections = await getConnections(userServiceUrl, me, req.get('Authorization'));
+    res.json(await newestPosts(db, [me, ...connections]));
+  });
+
+  app.get('/api/posts/user/:userID', async (req, res) => {
+    res.json(await newestPosts(db, [req.params.userID]));
   });
 
   // New routes go above this line. Express sends every error here.
