@@ -85,5 +85,6 @@ export async function sharePost(db, id, token, text) {
     authorName: post.authorName,
     text: post.text,
   };
+  await db.collection('posts').updateOne(byId(first.id),{ $inc: {shareCount : +1}})
   return createPost(db, token, text, first)
 }

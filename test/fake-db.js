@@ -19,6 +19,11 @@ export function fakeDb() {
     async findOne(filter) {
       return posts.find((post) => matches(post, filter)) ?? null;
     },
+    // Understands only adding to a number.
+    async updateOne(filter, { $inc }) {
+      const post = posts.find((one) => matches(one, filter));
+      if (post) for (const [key, value] of Object.entries($inc)) post[key] += value;
+    },
     // Understands only adding to a list and taking out of it.
     async findOneAndUpdate(filter, { $addToSet = {}, $pull = {}, $push = {} }) {
       const post = posts.find((one) => matches(one, filter));
