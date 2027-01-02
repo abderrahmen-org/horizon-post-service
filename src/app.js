@@ -1,6 +1,6 @@
 import express from 'express';
 import { requireToken } from './tokens.js';
-import { createPost, textProblem, toPost, newestPosts } from './posts.js';
+import { createPost, textProblem, toPost, newestPosts, toggleLike } from './posts.js';
 import { getConnections } from './user-service.js';
 
 // Builds the HTTP app. server.js starts it with the real connections, and the tests pass in stand-ins.
@@ -29,6 +29,12 @@ export function createApp({ db, redis, jwtSecret, userServiceUrl }) {
 
   app.get('/api/posts/user/:userID', async (req, res) => {
     res.json(await newestPosts(db, [req.params.userID]));
+  });
+  app.post('/api/posts/:id/like', async (req, res) => {
+    const post = await toggleLike(db, req.params.id, req.token.sub);
+    if (!post) return res.status(404).json({ error: 'This post does not exist' });
+
+    res.json(toPost(post));
   });
 
   // New routes go above this line. Express sends every error here.
