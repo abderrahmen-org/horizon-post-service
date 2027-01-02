@@ -67,3 +67,25 @@ test('an unknown post gives 404, and saves nothing', async () => {
   }
   assert.equal(db.posts.length, 1);
 });
+
+test('every share counts on the first post, also a share of a share', async () => {
+  const { db, post, share } = await appWithPost();
+  const countOf = (id) => db.posts.find((one) => String(one._id) === id).shareCount;
+  const byOmar = (await share(omar, {}).expect(201)).body;
+  assert.equal(countOf(post.id), 1);
+  await share(sonia, {}, byOmar.id).expect(201);
+  assert.equal(countOf(post.id), 2);
+  assert.equal(countOf(byOmar.id), 0);
+});
+
+test('several people who share at the same moment all count', async () => {
+  const { db, post, share } = await appWithPost();
+  await Promise.all([omar, sonia, lina, omar, sonia].map((person) => share(person, {}).expect(201)));
+  assert.equal(db.posts.find((one) => String(one._id) === post.id).shareCount, 5);
+});
+
+test('a share that is refused does not count', async () => {
+  const { db, share } = await appWithPost();
+  await share(omar, { text: 'a'.repeat(1001) }).expect(400);
+  assert.equal(db.posts[0].shareCount, 0);
+});
