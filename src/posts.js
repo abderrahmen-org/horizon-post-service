@@ -27,3 +27,20 @@ export async function createPost(db, token, text) {
 export function toPost({ _id, ...post }) {
   return { id: String(_id), ...post };
 }
+
+// Keeps each person's posts sorted by date, newest first, so a feed never has to read all the posts.
+// The id comes last, so that two posts with the same date always keep the same order.
+export function preparePosts(db) {
+  return db.collection('posts').createIndex({ authorId: 1, createdAt: -1, _id: -1 });
+}
+
+// The 50 newest posts by these people, newest first.
+export async function newestPosts(db, authorIds) {
+  const posts = await db
+    .collection('posts')
+    .find({ authorId: { $in: authorIds } })
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(50)
+    .toArray();
+  return posts.map(toPost);
+}

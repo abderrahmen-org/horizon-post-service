@@ -2,6 +2,7 @@ import { MongoClient } from 'mongodb';
 import { createClient } from 'redis';
 import { createApp } from './app.js';
 import { readConfig } from './config.js';
+import { preparePosts } from './posts.js';
 
 let config;
 try {
@@ -19,7 +20,10 @@ redis.on('error', (err) => console.error('Redis:', err.message));
 await redis.connect();
 console.log('connected to MongoDB and Redis');
 
-const app = createApp({ db: mongo.db('horizon'), redis, jwtSecret: config.jwtSecret });
+const db = mongo.db('horizon');
+await preparePosts(db);
+
+const app = createApp({ db, redis, jwtSecret: config.jwtSecret, userServiceUrl: config.userServiceUrl });
 const server = app.listen(config.port, (err) => {
   if (err) throw err;
   console.log(`post-service listening on ${config.port}`);
