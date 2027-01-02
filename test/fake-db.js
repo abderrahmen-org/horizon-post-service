@@ -3,6 +3,10 @@ import { ObjectId } from 'mongodb';
 // Dates and ids can't be compared as they are.
 const comparable = (value) => (value instanceof Date ? value.getTime() : String(value));
 
+// In MongoDB, { likes: 'id' } finds the posts whose list of likes contains the id.
+const matches = (post, filter) =>
+  Object.entries(filter).every(([key, value]) => (Array.isArray(post[key]) ? post[key].includes(value) : String(post[key]) === String(value)));
+
 // Stands in for MongoDB: keeps the posts in a list.
 export function fakeDb() {
   const posts = [];
@@ -11,6 +15,14 @@ export function fakeDb() {
       const insertedId = new ObjectId();
       posts.push({ ...post, _id: insertedId });
       return { insertedId };
+    },
+    // Understands only adding to a list and taking out of it.
+    async findOneAndUpdate(filter, { $addToSet = {}, $pull = {} }) {
+      const post = posts.find((one) => matches(one, filter));
+      if (!post) return null;
+      for (const [key, value] of Object.entries($addToSet)) if (!post[key].includes(value)) post[key] = [...post[key], value];
+      for (const [key, value] of Object.entries($pull)) post[key] = post[key].filter((other) => other !== value);
+      return { ...post };
     },
     // Understands only the search by author: { authorId: { $in } }.
     find({ authorId }) {

@@ -1,3 +1,5 @@
+import { ObjectId } from "mongodb";
+
 // Checks a text that someone wrote. Answers the problem, or null when the text is fine.
 export function textProblem(text, max) {
   if (typeof text !== 'string' || !text.trim()) return 'Write something first';
@@ -43,4 +45,16 @@ export async function newestPosts(db, authorIds) {
     .limit(50)
     .toArray();
   return posts.map(toPost);
+}
+
+// Finds one post by its id. An id that can't be one of ours finds nothing.
+const byId = (id) => ({ _id: /^[0-9a-f]{24}$/.test(id) ? new ObjectId(id) : null });
+
+// Likes a post, or takes my like back. Answers with the post as it is now, or null when it doesn't exist.
+// MongoDB makes each change in one step, so two people who like at the same moment both count.
+export async function toggleLike(db, id, me) {
+  const posts = db.collection('posts');
+  const after = { returnDocument: 'after' };
+  const unliked = await posts.findOneAndUpdate({ ...byId(id), likes: me }, { $pull: { likes: me } }, after);
+  return unliked ?? posts.findOneAndUpdate(byId(id), { $addToSet: { likes: me } }, after);
 }
