@@ -1,15 +1,15 @@
 import { ObjectId } from "mongodb";
 
 // Checks a text that someone wrote. Answers the problem, or null when the text is fine.
-export function textProblem(text, max) {
-  if (typeof text !== 'string' || !text.trim()) return 'Write something first';
+export function textProblem(text, max, min = 1) {
+  if (typeof text !== 'string' || text.trim().length < min) return 'Write something first';
   if (text.length > max) return `The text can have ${max} characters at most`;
   return null;
 }
 
 // Saves a new post. The author comes from the token, so nobody can write in someone else's name.
 // The text is saved exactly as it was written.
-export async function createPost(db, token, text) {
+export async function createPost(db, token, text, sharedFrom = null) {
   const post = {
     authorId: token.sub,
     authorName: token.name,
@@ -18,7 +18,7 @@ export async function createPost(db, token, text) {
     likes: [],
     comments: [],
     shareCount: 0,
-    sharedFrom: null,
+    sharedFrom,
     createdAt: new Date(),
   };
   const { insertedId } = await db.collection('posts').insertOne(post);
@@ -71,4 +71,19 @@ export async function addComment(db, id, token, text) {
   const posts = db.collection('posts');
   const after = { returnDocument: 'after'}
   return posts.findOneAndUpdate(byId(id), { $push: { comments: comment} }, after)
+}
+
+// Shares a post: a new post with the first one inside. Answers null when the post doesn't exist.
+// Sharing a share points at the first post, because a share already knows which one that is.
+export async function sharePost(db, id, token, text) {
+  const post = await db.collection('posts').findOne(byId(id));
+  if (!post) return null;
+
+  const first = post.sharedFrom ?? {
+    id: String(post._id),
+    authorId: post.authorId,
+    authorName: post.authorName,
+    text: post.text,
+  };
+  return createPost(db, token, text, first)
 }

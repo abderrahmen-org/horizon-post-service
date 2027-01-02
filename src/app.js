@@ -1,6 +1,6 @@
 import express from 'express';
 import { requireToken } from './tokens.js';
-import { createPost, textProblem, toPost, newestPosts, toggleLike, addComment } from './posts.js';
+import { createPost, textProblem, toPost, newestPosts, toggleLike, addComment, sharePost } from './posts.js';
 import { getConnections } from './user-service.js';
 
 // Builds the HTTP app. server.js starts it with the real connections, and the tests pass in stand-ins.
@@ -41,6 +41,15 @@ export function createApp({ db, redis, jwtSecret, userServiceUrl }) {
     const error = textProblem(text, 500);
     if (error) return res.status(400).json({ error });
     const post = await addComment(db, req.params.id, req.token, text);
+    if (!post) return res.status(404).json({ error: 'This post does not exist' });
+    res.status(201).json(toPost(post));
+  });
+
+  app.post('/api/posts/:id/share', async (req, res) => {
+    const text = req.body?.text ?? '';
+    const error = textProblem(text, 1000, 0);
+    if (error) return res.status(400).json({ error });
+    const post = await sharePost(db, req.params.id, req.token, text);
     if (!post) return res.status(404).json({ error: 'This post does not exist' });
     res.status(201).json(toPost(post));
   });
